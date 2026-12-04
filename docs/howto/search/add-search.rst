@@ -81,9 +81,12 @@ To add another search shortcut:
    input. Validation receives an object keyed by field name.
 #. Provide a result template. The example sets ``template: '@identify'`` to
    reuse parcel details already defined on ``vector-parcels/parcels`` and sets
-   ``showGrid: false`` because mobile does not mount a grid. The reused template
-   has no per-parcel zoom action; use the built-in Zoom to results control.
-   Other layers must supply their own template.
+   ``showGrid: false`` because mobile does not mount a grid. The template's
+   **Zoom to Parcel** button calls ``app.highlightFeatures()`` with the parcel's
+   PIN to apply the hot result style, then ``app.zoomToExtent()`` with its bounds.
+   Both ``app.zoomToExtent()`` and ``app.zoomTo()`` emit a ``show-map`` UI hint,
+   which the mobile app uses to switch back to the map. Other layers must supply
+   their own template.
 #. Add a native button to the mobile navbar, replacing ``search`` with your
    registered service name:
 

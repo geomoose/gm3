@@ -3,7 +3,7 @@
 	<!--
 		The mapping services define the source of the mapping data.
 	-->
-  
+
     <map-source name="sketch" type="vector" title="Drawing and Markup">
         <layer name="default" selectable="true" status="on">
             <style><![CDATA[
@@ -62,7 +62,7 @@
 
         </properties>
     </map-source>
-  
+
     <map-source name="vector-parcels" type="mapserver-wfs">
         <file>demo/parcels/parcels.map</file>
         <param name="typename" value="ms:parcels"/>
@@ -89,13 +89,23 @@
             ]]></style>
             <template name="identify"><![CDATA[
                 <div class="identify-result">
-                    <div class="feature-class">Vector Parcel (remote template)</div>
+                    <div class="feature-class">Parcel</div>
                     <div class="item"><label>PIN:</label> {{ properties.PIN }}</div>
                     <div class="item"><label>Owner Name:</label> {{ properties.OWNER_NAME }}</div>
                     <div class="item">
                         <label>Est. Market Value:</label> {{ properties.EMV_TOTAL }}
                     </div>
                     <div class="item"><label>Acres:</label> {{ properties.ACRES_POLY }}</div>
+                    {{if properties.boundedBy}}
+                    <div class="item">
+                      <button type="button" class="btn btn-sm btn-outline-primary"
+                              data-pin="{{ properties.PIN | url }}"
+                              onClick="app.highlightFeatures({PIN: decodeURIComponent(this.dataset.pin)});
+                                       app.zoomToExtent([{{ properties.boundedBy | join }}]);">
+                          Zoom to Parcel
+                      </button>
+                    </div>
+                    {{/if}}
                 </div>
             ]]></template>
         </layer>
@@ -349,7 +359,7 @@
 			<layer title="Reprojected Regional Aerial" src="lmic/mncomp" show-legend="false" legend="false" fade="true" unfade="true"/>
 
 			<layer title="OpenStreetMap - Mapnik" src="openstreetmap/osm_mapnik" legend="false" fade="true" unfade="true" status="on"/>
-			
+
 			<layer title="ArcGIS Rest Example" src="ags/NatGeo_World_Map" show-legend="false" legend="false" fade="true" unfade="true"/>
 		</group>
 	</catalog>

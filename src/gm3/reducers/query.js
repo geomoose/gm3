@@ -78,6 +78,7 @@ const reducer = createReducer(defaultState, {
     //   and filters
     state.results = {};
     state.filter = [];
+    state.hotFilter = false;
   },
   [runQuery.pending]: (state) => {
     state.step = SERVICE_STEPS.LOADING;
