@@ -150,6 +150,7 @@ class Application {
     this.state = {};
 
     this.store.subscribe(() => {
+      this.shouldActionRun();
       this.shouldUiUpdate();
     });
 
@@ -808,19 +809,23 @@ class Application {
     const ui = this.store.getState().ui;
     if (ui.stateId !== this.state.stateId) {
       this.state.stateId = ui.stateId;
-      this.runAction();
       this.uiUpdate(ui);
     }
   }
 
-  /** Check to see if the state has an 'action'
-   *  to be executed.  Run it and then clear the state.
-   */
+  /** Run a pending action independently of other UI state updates. */
+  shouldActionRun() {
+    if (this.store.getState().ui.action) {
+      this.runAction();
+    }
+  }
+
+  /** Consume the action before its handler can dispatch another update. */
   runAction() {
-    const ui = this.store.getState().ui;
-    if (ui.action) {
-      this.actions[ui.action].run();
+    const { action } = this.store.getState().ui;
+    if (action) {
       this.store.dispatch(uiActions.clearAction());
+      this.actions[action].run();
     }
   }
 
