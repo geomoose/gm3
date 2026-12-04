@@ -34,7 +34,8 @@
 }
 
 #map.hidden {
-    display: none;
+    /* Keep the viewport sized while another tab is visible. */
+    visibility: hidden;
 }
 
 #tabs {
