@@ -150,6 +150,7 @@ class Application {
     this.state = {};
 
     this.store.subscribe(() => {
+      this.shouldActionRun();
       this.shouldUiUpdate();
     });
 
@@ -703,7 +704,7 @@ class Application {
     return getQueryableLayers(this.store.getState().mapSources, filter);
   }
 
-  /** zoom to an extent
+  /** Zoom to an extent and hint that the host UI should show the map.
    *
    * @param {Array} extent An array of [minx, miny, maxx, maxy]
    * @param {String} projCode A projection code if the bounding box is in
@@ -711,10 +712,11 @@ class Application {
    *
    */
   zoomToExtent(extent, projCode) {
+    this.store.dispatch(uiActions.setUiHint("show-map"));
     this.store.dispatch(mapActions.zoomToExtent(extent, projCode));
   }
 
-  /** Move the map to a center point and a resolution.
+  /** Move the map to a center point and zoom, and hint that the host UI should show the map.
    *
    */
   zoomTo(lon, lat, zoom) {
@@ -722,7 +724,7 @@ class Application {
     //       from the map state.
     // convert the lon lat coordinates to map coordinates
     const xy = Proj.transform([lon, lat], "EPSG:4326", "EPSG:3857");
-    // trigger a move.
+    this.store.dispatch(uiActions.setUiHint("show-map"));
     this.store.dispatch(
       mapActions.setView({
         center: xy,
@@ -807,19 +809,23 @@ class Application {
     const ui = this.store.getState().ui;
     if (ui.stateId !== this.state.stateId) {
       this.state.stateId = ui.stateId;
-      this.runAction();
       this.uiUpdate(ui);
     }
   }
 
-  /** Check to see if the state has an 'action'
-   *  to be executed.  Run it and then clear the state.
-   */
+  /** Run a pending action independently of other UI state updates. */
+  shouldActionRun() {
+    if (this.store.getState().ui.action) {
+      this.runAction();
+    }
+  }
+
+  /** Consume the action before its handler can dispatch another update. */
   runAction() {
-    const ui = this.store.getState().ui;
-    if (ui.action) {
-      this.actions[ui.action].run();
+    const { action } = this.store.getState().ui;
+    if (action) {
       this.store.dispatch(uiActions.clearAction());
+      this.actions[action].run();
     }
   }
 

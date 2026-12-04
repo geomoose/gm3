@@ -79,7 +79,21 @@ describe("real lyfe test", () => {
     });
   });
 
-  it("triggers the action", () => {
-    app.store.dispatch(runAction("zoomto"));
+  it("runs the zoom action once and delivers the new UI hint", () => {
+    const run = jest.spyOn(app.actions.zoomto, "run");
+    const update = jest.spyOn(app, "uiUpdate");
+
+    try {
+      app.store.dispatch(runAction("zoomto"));
+
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(app.store.getState().ui.action).toBeNull();
+      expect(update.mock.calls.map(([ui]) => ui.action)).toEqual([null, null]);
+      expect(update.mock.calls.map(([ui]) => ui.hint)).toEqual([null, "show-map"]);
+      expect(app.store.getState().map.extent.bbox).toEqual([-10, -10, 10, 10]);
+    } finally {
+      run.mockRestore();
+      update.mockRestore();
+    }
   });
 });

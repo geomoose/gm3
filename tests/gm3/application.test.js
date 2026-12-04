@@ -144,6 +144,31 @@ describe("application api calls", () => {
 
     const mapView = app.store.getState().map;
     expect(mapView.center).toEqual([-10352712.643774442, 5621521.486192066]);
+    expect(mapView.zoom).toBe(11);
     expect(mapView.resolution).toBe(100);
+    expect(app.store.getState().ui.hint).toBe("show-map");
+  });
+
+  it("hints to show the map before requesting an extent fit", () => {
+    const zoomApp = new Application();
+    const observed = [];
+    zoomApp.uiUpdate = (ui) => {
+      observed.push([ui.hint, zoomApp.store.getState().map.extent]);
+      if (ui.hint === "show-map") {
+        zoomApp.clearHint();
+      }
+    };
+    const bbox = [-93.3, 44.47, -93, 44.63];
+
+    zoomApp.zoomToExtent(bbox, "EPSG:4326");
+
+    expect(observed).toEqual([
+      ["show-map", null],
+      [null, null],
+    ]);
+    expect(zoomApp.store.getState().map.extent).toMatchObject({
+      bbox,
+      projection: "EPSG:4326",
+    });
   });
 });

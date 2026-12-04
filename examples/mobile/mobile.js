@@ -54,10 +54,11 @@ function changeTab(tabName) {
 }
 
 app.uiUpdate = function(ui) {
-    // when the UI hint is set for the service manager
-    //  show the service manager tab.
     if (ui.hint === 'new-results') {
         changeTab('service-tab');
+        app.clearHint();
+    } else if (ui.hint === 'show-map') {
+        changeTab('map');
         app.clearHint();
     }
 }
@@ -73,6 +74,20 @@ app.loadMapbook({url: 'mapbook.xml'}).then(function() {
     hashTracker.restore();
 
     app.registerService('identify', IdentifyService);
+    app.registerService('search', SearchService, {
+        fields: [
+            {type: 'text', label: 'Owner Name', name: 'OWNER_NAME'}
+        ],
+        searchLayers: ['vector-parcels/parcels'],
+        template: '@identify',
+        showGrid: false,
+        validateFieldValues: function(fields) {
+            return {
+                valid: !!(fields.OWNER_NAME || '').trim(),
+                message: 'Please enter an owner name.'
+            };
+        }
+    });
     app.registerAction('findme', FindMeAction);
 
     app.add(gm3.components.Catalog, 'catalog');
@@ -85,6 +100,10 @@ app.loadMapbook({url: 'mapbook.xml'}).then(function() {
     $('.nav-item .nav-link')
         .on('click', evt => {
             const tab = evt.currentTarget.getAttribute('data-tab');
+            const service = evt.currentTarget.getAttribute('data-service');
+            if (service) {
+                app.startService(service, {});
+            }
             changeTab(tab);
         });
 
