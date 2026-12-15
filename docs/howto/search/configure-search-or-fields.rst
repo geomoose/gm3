@@ -55,24 +55,29 @@ follow change:
 
 ::
 
-        app.registerService('search', SearchService, {
+        app.registerService('single-search', SearchService, {
             // The input fields are defined only using one field
             fields: [
                 {type: 'text', label: 'Search', name: 'TERM'},
             ],
             prepareFields: function (fields) {
                 // this pulls out the term from the search
-                const searchTerm = fields[0].value;
+                const searchTerms = fields[0].value.split(' ');
                 // this is the list of fields in the layer which will be searched.
                 const searchFields = ['OWNER_NAME', 'OWN_ADD_L1', 'OWN_ADD_L2'];
                 // this switched to matching any field
                 var query = ['or'];
-                for(var i = 0, ii = searchFields.length; i < ii; i++) {
-                    query.push({
-                        comparitor: 'ilike',
-                        name: searchFields[i],
-                        value: '%' + searchTerm + '%'
-                    });
+                for (var i = 0, ii = searchFields.length; i < ii; i++) {
+                    const subquery = ['and'];
+                    for (var v = 0, vv = searchTerms.length; v < vv; v++) {
+                        const searchTerm = searchTerms[v];
+                        subquery.push({
+                            comparitor: 'ilike',
+                            name: searchFields[i],
+                            value: '%' + searchTerm + '%'
+                        });
+                    }
+                    query.push(subquery);
                 }
                 return [query];
             },
@@ -97,17 +102,29 @@ follow change:
         });
 
 Testing in the demo
--------------------
+~~~~~~~~~~~~~~~~~~~
 
 Search using the term 'ant'. There will be owners with 'ant' in their
-name and streets which include 'ant' in the street name.
+name and streets which include 'ant' in the street name. This is 
+implemented in the demo as the "Single field search" tool.
 
 Search with a list
 ------------------
 
 There are cases in which using a list of features is easier than using
 terms. For example, getting a list of parcels from an external
-application and searching for that list of parcels.
+application and searching for that list of parcels. There are two 
+different ways of searching by lists discussed in this document.
+
+Search for exact matches
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+This search type allows you to search a comma-separated list,
+while requiring exact matches. It is useful for when you don't want
+unintended search results. For example, searching for a parcel with
+an ID of R1 will only return results for R1, rather than a separate
+parcel with an ID of R10.
+
 
 ::
 
@@ -119,7 +136,7 @@ application and searching for that list of parcels.
                 const searchTerm = fields[0].value;
                 // The replace will clean up any whitespace
                 // The split converts the list to an array.
-                const pinList = searchTerm.replace(' ', '').split(',');
+                const pinList = searchTerm.replace(/\s+/g, '').split(',');
 
                 // this is the list of fields in the layer which will be searched.
                 // Warning! Adding a list of fields here can make the search very slow!
@@ -146,15 +163,14 @@ Testing in the demo
 Search using the following list:
 ``350010001079, 070030004077, 163030001000, 160050008003``.
 
-Searching the kitchen sink
---------------------------
+Search for partial matches
+---------------------------
 
-The user is presented with a single input box to enter search terms. The
-search then looks for those terms from a list of attributes using the
-"ilike" method (which ignores case and matches partial matches).
-
-The code!
----------
+This search type allows you to search a comma-separated list,
+while returning partial matches. It is useful for when you don't 
+want the user to have to worry about matching the exact formatting
+of your data (including case-sensitivity), though it can return unintended results if they match
+the search terms. 
 
 ::
 
@@ -166,7 +182,7 @@ The code!
                 const searchTerm = fields[0].value;
                 // The replace will clean up any whitespace
                 // The split converts the list to an array.
-                const termList = searchTerm.replace(' ', '').split(',');
+                const termList = searchTerm.replace(/\s+/g, '').split(',');
 
                 // this is the list of fields in the layer which will be searched.
                 // Warning! Adding a list of fields here can make the search very slow!
@@ -189,9 +205,7 @@ The code!
 
 Testing in the demo
 ~~~~~~~~~~~~~~~~~~~
-
-This is implemented in the demo as the "Single field search" tool. The
-following search terms can be used to test the functionality:
+The following search terms can be used to test the functionality:
 
 -  ``peters``
 -  ``peters, 237``
