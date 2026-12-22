@@ -40,7 +40,7 @@ jest.mock("jspdf", () => ({
   default: function jsPDF() {},
 }));
 
-import { ReportModal } from "gm3/components/report/reportModal";
+import { ReportModal, parseLayouts } from "gm3/components/report/reportModal";
 
 /* A ReportModal bound to props/state without running the PrintModal
  * constructor.
@@ -345,6 +345,68 @@ describe("getMeasureFeatures", () => {
       { layouts: [{ showMeasurements: true }], layout: 0 }
     );
     expect(modal.getMeasureFeatures()).toBe(null);
+  });
+});
+
+describe("parseLayouts", () => {
+  test("returns the same array for the same JSON string", () => {
+    const json = '[{"label": "a"}]';
+    expect(parseLayouts(json)).toBe(parseLayouts(json));
+    expect(parseLayouts(json)).toEqual([{ label: "a" }]);
+  });
+
+  test("wraps a single layout and rejects bad JSON", () => {
+    expect(parseLayouts('{"label": "a"}')).toEqual([{ label: "a" }]);
+    expect(parseLayouts("{nope")).toBe(null);
+  });
+});
+
+describe("getPrintMapSources", () => {
+  const mapSources = {
+    a: {
+      layers: [
+        { name: "x", on: true },
+        { name: "y", on: false },
+      ],
+    },
+    b: { layers: [{ name: "z", on: true }] },
+    v: {},
+  };
+  const states = (def, ms = mapSources) => {
+    const modal = modalWith({ mapSources: ms }, { layouts: [def], layout: 0 });
+    const out = modal.getPrintMapSources();
+    return [modal, out, Object.keys(out).map((k) => (out[k].layers || []).map((l) => l.on))];
+  };
+
+  test("returns the original sources when no layer keys are set", () => {
+    expect(states({})[1]).toBe(mapSources);
+  });
+
+  test("layersOn adds to the user's layers", () => {
+    expect(states({ layersOn: ["a/y"] })[2]).toEqual([[true, true], [true], []]);
+  });
+
+  test("layersOff turns a user layer off", () => {
+    expect(states({ layersOff: ["b/z"] })[2]).toEqual([[true, false], [false], []]);
+  });
+
+  test("layers is a static set that ignores the user's layers", () => {
+    expect(states({ layers: ["a/y"] })[2]).toEqual([[false, true], [false], []]);
+  });
+
+  test("layersOff wins over layersOn and layers", () => {
+    expect(states({ layersOn: ["a/y"], layersOff: ["a/y"] })[2][0][1]).toBe(false);
+    expect(states({ layers: ["a/y"], layersOff: ["a/y"] })[2][0][1]).toBe(false);
+  });
+
+  test("layers supersedes layersOn", () => {
+    expect(states({ layers: ["a/y"], layersOn: ["b/z"] })[2]).toEqual([[false, true], [false], []]);
+  });
+
+  test("is memoized and does not mutate the original sources", () => {
+    const [modal, out] = states({ layers: ["a/y"] });
+    expect(modal.getPrintMapSources()).toBe(out);
+    expect(mapSources.a.layers[0].on).toBe(true);
   });
 });
 

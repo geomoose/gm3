@@ -91,6 +91,7 @@ const PrintImage = (props) => {
     rez,
     props.measureFeatures,
     props.measureUnits,
+    props.mapSources,
   ]);
 
   useEffect(() => {
@@ -101,6 +102,7 @@ const PrintImage = (props) => {
     <div style={parentStyle} ref={parentRef}>
       <Map
         store={props.store}
+        mapSources={props.mapSources}
         center={center}
         resolution={rez}
         printOnly={true}

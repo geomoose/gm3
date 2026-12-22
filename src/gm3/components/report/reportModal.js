@@ -49,7 +49,13 @@ import DefaultReportLayouts from "./reportLayouts";
 /* Parse a layout template's contents (object or JSON string) into an array
  * of layouts. Returns null when it cannot be parsed.
  */
-function parseLayouts(contents) {
+const layoutCache = new Map();
+export function parseLayouts(contents) {
+  // mapStateToProps runs on every store update; hand back the same array for
+  //  the same contents so the layouts (and what is derived from them) stay stable.
+  if (typeof contents === "string" && layoutCache.has(contents)) {
+    return layoutCache.get(contents);
+  }
   let parsed = contents;
   if (typeof contents === "string") {
     try {
@@ -61,7 +67,11 @@ function parseLayouts(contents) {
   if (!parsed) {
     return null;
   }
-  return Array.isArray(parsed) ? parsed : [parsed];
+  const layouts = Array.isArray(parsed) ? parsed : [parsed];
+  if (typeof contents === "string") {
+    layoutCache.set(contents, layouts);
+  }
+  return layouts;
 }
 
 export class ReportModal extends PrintModal {
@@ -191,6 +201,44 @@ export class ReportModal extends PrintModal {
     }
     this._unitsCache = { lengthUnits, areaUnits };
     return this._unitsCache;
+  }
+
+  /* The map-sources for the print map. The report definition may fix the
+   * layers that print, by "source/layer" path:
+   *   - layersOn: forced on, in addition to the user's layers.
+   *   - layersOff: forced off, always wins.
+   *   - layers: a static set; the user's layer settings are ignored.
+   * Memoized so the print map gets a stable reference.
+   */
+  getPrintMapSources() {
+    const { mapSources } = this.props;
+    const def = this.getReportDefinition();
+    if (!def.layers && !def.layersOn && !def.layersOff) {
+      return mapSources;
+    }
+    const c = this._sourcesCache;
+    if (c && c.mapSources === mapSources && c.def === def) {
+      return c.result;
+    }
+    const forceOn = def.layers || def.layersOn || [];
+    const off = def.layersOff || [];
+    const result = {};
+    for (const msName in mapSources) {
+      const ms = mapSources[msName];
+      result[msName] = !ms.layers
+        ? ms
+        : {
+            ...ms,
+            layers: ms.layers.map((layer) => {
+              const path = `${msName}/${layer.name}`;
+              const on =
+                ((!def.layers && layer.on) || forceOn.includes(path)) && !off.includes(path);
+              return on === !!layer.on ? layer : { ...layer, on };
+            }),
+          };
+    }
+    this._sourcesCache = { mapSources, def, result };
+    return result;
   }
 
   /* Resolve a "table" element's column definitions.

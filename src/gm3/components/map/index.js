@@ -1111,9 +1111,10 @@ Map.defaultProps = {
   onMapResize: () => {},
 };
 
-function mapState(state) {
+function mapState(state, ownProps) {
   return {
-    mapSources: state.mapSources,
+    // the print map may be handed its own (adjusted) map-sources.
+    mapSources: ownProps.mapSources || state.mapSources,
     mapView: state.map,
     serviceName: state.query.serviceName,
     config: state.config.map || {},
