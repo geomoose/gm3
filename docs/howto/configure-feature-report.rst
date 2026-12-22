@@ -220,6 +220,33 @@ These annotations exist only on the printed map. They are never added to
 the interactive map's state, so opening a report does not disturb whatever
 the user was measuring.
 
+Setting fixed layers
+--------------------
+
+By default the report's map shows whatever layers the user has on. A
+layout can change that with three settings, each an array of
+``"source/layer"`` paths:
+
+* ``layersOn`` - layers forced on, in addition to the user's layers.
+* ``layersOff`` - layers forced off, so a user can never print them.
+* ``layers`` - a static set. Only these layers are on and the user's layer
+  settings are ignored.
+
+``layersOff`` always wins: a layer listed there is off even if it also
+appears in ``layersOn`` or ``layers``. ``layers`` supersedes ``layersOn``,
+which is ignored when both are present.
+
+::
+
+    {
+        "label": "parcel-report",
+        "layers": ["parcels/parcels", "imagery/aerial"],
+        "layersOff": ["imagery/aerial"],
+        "elements": [ ... ]
+    }
+
+These only affect the printed map; the interactive map is not changed.
+
 A complete example
 ------------------
 

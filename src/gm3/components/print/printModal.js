@@ -445,8 +445,9 @@ export class PrintModal extends Modal {
     };
 
     let legends = [];
-    for (const mapSourceName in this.props.mapSources) {
-      const mapSource = this.props.mapSources[mapSourceName];
+    const printSources = this.getPrintMapSources();
+    for (const mapSourceName in printSources) {
+      const mapSource = printSources[mapSourceName];
       if (checkResolution(mapSource)) {
         const srcLegends = mapSource.layers
           // only render legends for layers that are on
@@ -1316,6 +1317,13 @@ export class PrintModal extends Modal {
     );
   }
 
+  /* The map-sources the print map renders. Subclasses may override to
+   * adjust which layers are on without touching the interactive map.
+   */
+  getPrintMapSources() {
+    return this.props.mapSources;
+  }
+
   renderBody() {
     // small set of CSS hacks to keep the print map
     //  invisible but drawn.
@@ -1396,6 +1404,7 @@ export class PrintModal extends Modal {
             height={mapSize.height}
             resolution={mapSize.resolution}
             store={this.props.store}
+            mapSources={this.getPrintMapSources()}
             includeSelection={this.state.includeSelection === "true"}
             measureFeatures={this.getMeasureFeatures()}
             measureUnits={this.getMeasureUnits()}
