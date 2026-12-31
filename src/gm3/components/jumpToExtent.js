@@ -51,6 +51,7 @@ export const JumpToExtent = ({ locations, onZoomTo }) => {
 
   return (
     <select
+      aria-label={t("zoomto-extent")}
       value="default"
       onChange={(evt) => {
         onZoomTo(locations[evt.target.value].extent);
